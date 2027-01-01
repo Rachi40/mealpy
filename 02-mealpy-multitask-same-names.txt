@@ -1,0 +1,25 @@
+Title: Keep Multitask results of problems and optimizers with equal names
+Repository: thieu1995/mealpy, into master
+Branch: fix/multitask-same-names
+
+---
+`Multitask` saves its results by name, so results with the same name overwrite each other without a message:
+
+```python
+models = [GA.BaseGA(epoch=100, pop_size=50), GA.BaseGA(epoch=100, pop_size=100)]
+Multitask(models, [p1, p2]).execute(n_trials=5)
+```
+
+Both optimizers are called `BaseGA`, so only the results of the second one are left in `BaseGA_best_fit.csv`. Problems without a `name` are all called `P`, so the file has one column with the results of the last problem.
+
+**What changes**
+
+- The first occurrence of a name keeps it, and repeated names get suffixes: `BaseGA`, `BaseGA_2` and `P`, `P_2`. These are the same rules that `decode_solution` already uses for variables with equal names. I moved them into a small helper that both use.
+- The suffixes are also used for the convergence files and the verbose output.
+- Files and columns stay the same if the names are different.
+
+**Tests**
+
+The new tests cover equal optimizers, equal problems and problems without a name, with one and with two processes. They fail without the change. The whole test suite passes on Python 3.12.
+
+Assisted by Claude Code

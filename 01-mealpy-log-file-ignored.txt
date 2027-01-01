@@ -1,0 +1,32 @@
+Title: Write the log file of each run
+Repository: thieu1995/mealpy, into master
+Branch: fix/log-file-ignored
+
+---
+With `log_to="file"`, the log file stays empty if anything was solved before in the same process:
+
+```python
+import numpy as np
+from mealpy import FloatVar, PSO
+
+problem = {"bounds": FloatVar([-5.] * 3, [5.] * 3), "obj_func": lambda x: np.sum(x ** 2)}
+model = PSO.OriginalPSO(epoch=10, pop_size=20)
+model.solve({**problem, "log_to": "console"})
+model.solve({**problem, "log_to": "file", "log_file": "second.log"})  # second.log is empty
+```
+
+The epochs of the second run go to the console. Two runs with different log files have the same problem: both are written to the first file. The log file is also empty if the application has set up its own logging, for example with `logging.basicConfig()`.
+
+The reason is that all runs of an optimizer share one logger, and its first handler was kept forever.
+
+**What changes**
+
+- If a run asks for another destination, the handler of the previous run is closed and replaced. The same destination keeps its handler, so repeated runs append to the same file as before.
+- A requested log file is written even if the application configures logging itself.
+- Handlers that the user added to these loggers are never touched. The separate log of `Termination` works as before.
+
+**Tests**
+
+The new tests in `tests/utils/test_logger.py` fail without the change. The whole test suite passes on Python 3.12.
+
+Assisted by Claude Code

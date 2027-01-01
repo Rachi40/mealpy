@@ -1,0 +1,25 @@
+Title: Save charts in the requested folder
+Repository: thieu1995/mealpy, into master
+Branch: fix/chart-paths
+
+---
+The chart functions remove special and non-ASCII characters from the whole path, not only from the file name. So charts end up in another folder:
+
+```python
+model.history.save_runtime_chart(filename="/home/josé/R&D/runtime")   # saved in /home/jos/RD
+model.history.save_runtime_chart(filename="C:/results/runtime")       # the drive is lost: C/results
+```
+
+Names in other alphabets lose all their letters. Two charts called `收敛` and `多样性` are both saved as `.png`, so the second one overwrites the first. A `pathlib.Path` fails with `AttributeError: 'PosixPath' object has no attribute 'encode'`.
+
+**What changes**
+
+- Folders keep their names and the drive. Only `: * < > |` are still removed from them, because Windows doesn't allow these in folder names.
+- File names keep letters of all alphabets. The special characters are removed from them as before.
+- `Path` objects work, and so do Windows paths with backslashes.
+
+**Tests**
+
+The new tests in `tests/utils/test_visualize.py` cover folders with accents and special characters, `Path` objects, and Windows paths through `ntpath`. I haven't run them on Windows itself. 11 of the 13 fail without the change, the other two check what stays the same. The whole test suite passes on Python 3.12.
+
+Assisted by Claude Code
